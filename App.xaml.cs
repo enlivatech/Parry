@@ -1,0 +1,224 @@
+using System.Diagnostics;
+using System.Windows;
+using System.Windows.Interop;
+using WinForms = System.Windows.Forms;
+
+namespace Parry;
+
+public partial class App : System.Windows.Application
+{
+    private WinForms.NotifyIcon? _tray;
+    private System.Drawing.Icon? _trayIcon;
+    private bool _ownsTrayIcon;
+    private OverlayWindow? _overlay;
+    private SelectionMonitor? _monitor;
+    private TestWindow? _testWindow;
+    private Mutex? _mutex;
+
+    private AppSettings _settings = new();
+
+    private void OnStartup(object sender, StartupEventArgs e)
+    {
+        _mutex = new Mutex(true, @"Local\Parry.SelectionBar", out var created);
+        if (!created)
+        {
+            WinForms.MessageBox.Show("Parry 已经在运行。", "Parry",
+                WinForms.MessageBoxButtons.OK, WinForms.MessageBoxIcon.Information);
+            Shutdown();
+            return;
+        }
+
+        _settings = AppSettings.Load();
+        _overlay = new OverlayWindow();
+        _overlay.CopyRequested += OnCopy;
+        _overlay.CutRequested += () => SendChord('X');
+        _overlay.PasteRequested += () => SendChord('V');
+        _overlay.SearchRequested += OnSearch;
+        _overlay.DictRequested += OnDict;
+        _overlay.NotepadRequested += OnNotepad;
+        _overlay.LinkRequested += OnLink;
+        _overlay.ApplySize(_settings.ToolbarSize);
+        var overlayHwnd = new WindowInteropHelper(_overlay).EnsureHandle();
+
+        _monitor = new SelectionMonitor(Dispatcher, overlayHwnd);
+        _monitor.IsProcessAllowed = name => _settings.AllowsProcess(name);
+        _monitor.SelectionReady += info => _overlay?.ShowFor(info);
+        _monitor.DismissRequested += () => _overlay?.Hide();
+        _monitor.Start();
+
+        _trayIcon = LoadAppIcon();
+        _tray = new WinForms.NotifyIcon
+        {
+            Icon = _trayIcon,
+            Visible = true,
+            Text = "Parry"
+        };
+        var menu = new WinForms.ContextMenuStrip();
+        menu.Items.Add("设置…", null, (_, _) => OpenSettings());
+        menu.Items.Add("打开测试窗口", null, (_, _) => OpenTestWindow());
+        menu.Items.Add(new WinForms.ToolStripSeparator());
+        menu.Items.Add("退出", null, (_, _) => Shutdown());
+        _tray.ContextMenuStrip = menu;
+        _tray.DoubleClick += (_, _) => OpenSettings();
+
+        if (_monitor.StartError is not null)
+            _tray.ShowBalloonTip(5000, "Parry", _monitor.StartError, WinForms.ToolTipIcon.Error);
+        else
+            _tray.ShowBalloonTip(4000, "Parry", "划选文字后会出现复制、剪切、粘贴、搜索、词典和记事本。", WinForms.ToolTipIcon.Info);
+
+        OpenTestWindow();
+    }
+
+    private SettingsWindow? _settingsWindow;
+
+    private void OpenSettings()
+    {
+        if (_settingsWindow is { IsVisible: true })
+        {
+            _settingsWindow.Activate();
+            return;
+        }
+
+        _settingsWindow = new SettingsWindow(_settings);
+        _settingsWindow.SettingsChanged += ApplySettings;
+        _settingsWindow.Closed += (_, _) => _settingsWindow = null;
+        _settingsWindow.Show();
+    }
+
+    private void ApplySettings()
+    {
+        _overlay?.ApplySize(_settings.ToolbarSize);
+        if (!_settings.Enabled)
+            _overlay?.Hide();
+    }
+
+    private void OpenTestWindow()
+    {
+        if (_testWindow is { IsVisible: true })
+        {
+            _testWindow.Activate();
+            return;
+        }
+
+        _testWindow = new TestWindow();
+        _testWindow.Closed += (_, _) => _testWindow = null;
+        _testWindow.Show();
+    }
+
+    private static void OnCopy(string text)
+    {
+        try
+        {
+            System.Windows.Clipboard.SetText(text);
+        }
+        catch
+        {
+            try
+            {
+                System.Windows.Clipboard.SetDataObject(text, true);
+            }
+            catch
+            {
+                // Clipboard can be locked by another app; ignore for the probe.
+            }
+        }
+    }
+
+    private static void OnSearch(string text)
+    {
+        try
+        {
+            Actions.Google(text);
+        }
+        catch
+        {
+        }
+    }
+
+    private static async void SendChord(char key)
+    {
+        await Task.Delay(40);
+        NativeMethods.SendCtrlKey(key);
+    }
+
+    private void OnDict(string text)
+    {
+        try
+        {
+            Actions.Eudic(text);
+        }
+        catch (Exception ex)
+        {
+            _tray?.ShowBalloonTip(4000, "Parry", ex.Message, WinForms.ToolTipIcon.Warning);
+        }
+    }
+
+    private static void OnNotepad(string text)
+    {
+        try
+        {
+            Actions.Notepad(text);
+        }
+        catch
+        {
+        }
+    }
+
+    private static void OnLink(string url)
+    {
+        try
+        {
+            Actions.OpenUrl(url);
+        }
+        catch
+        {
+        }
+    }
+
+    private void OnExit(object sender, ExitEventArgs e)
+    {
+        _monitor?.Dispose();
+        if (_tray is not null)
+        {
+            _tray.Visible = false;
+            _tray.Dispose();
+        }
+        if (_ownsTrayIcon)
+            _trayIcon?.Dispose();
+
+        try
+        {
+            _mutex?.ReleaseMutex();
+        }
+        catch (ApplicationException)
+        {
+        }
+
+        _mutex?.Dispose();
+    }
+
+    private System.Drawing.Icon LoadAppIcon()
+    {
+        var size = WinForms.SystemInformation.SmallIconSize;
+        var stream = GetResourceStream(new Uri("pack://application:,,,/Assets/parry.ico"))?.Stream;
+        if (stream is not null)
+        {
+            using (stream)
+            using (var tmp = new System.Drawing.Icon(stream, size.Width, size.Height))
+            {
+                _ownsTrayIcon = true;
+                return (System.Drawing.Icon)tmp.Clone();
+            }
+        }
+
+        var fromExe = System.Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath ?? "");
+        if (fromExe is not null)
+        {
+            _ownsTrayIcon = true;
+            return fromExe;
+        }
+
+        _ownsTrayIcon = false;
+        return System.Drawing.SystemIcons.Application;
+    }
+}

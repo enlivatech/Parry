@@ -47,7 +47,9 @@ internal static class Actions
         Process.Start(new ProcessStartInfo("notepad.exe", $"\"{file}\"") { UseShellExecute = true });
     }
 
-    public static void Eudic(string text)
+    public static bool HasEudic() => FindEudic() is not null;
+
+    public static void Lookup(string text)
     {
         var word = text.Trim();
         if (word.Length > 80)
@@ -55,25 +57,29 @@ internal static class Actions
         if (string.IsNullOrWhiteSpace(word))
             return;
 
-        var scheme = "eudic://dict/" + Uri.EscapeDataString(word);
-        try
+        var exe = FindEudic();
+        if (exe is not null)
         {
-            Process.Start(new ProcessStartInfo(scheme) { UseShellExecute = true });
+            try
+            {
+                Process.Start(new ProcessStartInfo("eudic://dict/" + Uri.EscapeDataString(word))
+                {
+                    UseShellExecute = true
+                });
+                return;
+            }
+            catch
+            {
+            }
+
+            Process.Start(new ProcessStartInfo(exe, "-w " + Quote(word))
+            {
+                UseShellExecute = true
+            });
             return;
         }
-        catch
-        {
-            // Windows Eudic often has no URL protocol; fall back to the exe.
-        }
 
-        var exe = FindEudic();
-        if (exe is null)
-            throw new InvalidOperationException("没有找到欧路词典。请确认已安装 Eudic。");
-
-        Process.Start(new ProcessStartInfo(exe, "-w " + Quote(word))
-        {
-            UseShellExecute = true
-        });
+        OpenUrl("https://dict.youdao.com/result?word=" + Uri.EscapeDataString(word) + "&lang=en");
     }
 
     private static string Quote(string value) =>

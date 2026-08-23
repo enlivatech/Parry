@@ -111,6 +111,7 @@ public partial class OverlayWindow : Window
         CutButton.Visibility = selection.CanEdit ? Visibility.Visible : Visibility.Collapsed;
         PasteButton.Visibility = canPaste ? Visibility.Visible : Visibility.Collapsed;
         LinkButton.Visibility = hasLink ? Visibility.Visible : Visibility.Collapsed;
+        DictButton.ToolTip = Actions.HasEudic() ? "欧路词典" : "有道词典";
 
         if (!IsVisible)
             Show();

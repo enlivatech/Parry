@@ -78,7 +78,7 @@
                 <Button x:Name="SearchButton" Style="{StaticResource IconButton}" Click="OnSearch" ToolTip="Google 搜索">
                     <TextBlock x:Name="SearchGlyph" Style="{StaticResource IconGlyph}" Text="&#xE721;"/>
                 </Button>
-                <Button x:Name="DictButton" Style="{StaticResource IconButton}" Click="OnDict" ToolTip="欧路词典">
+                <Button x:Name="DictButton" Style="{StaticResource IconButton}" Click="OnDict" ToolTip="词典">
                     <TextBlock x:Name="DictGlyph" Style="{StaticResource IconGlyph}" Text="&#xE82D;"/>
                 </Button>
                 <Button x:Name="NoteButton" Style="{StaticResource IconButton}" Click="OnNotepad" ToolTip="记事本">

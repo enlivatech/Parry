@@ -36,7 +36,7 @@
 ### 交接项目 —— 验证 + 推送 + 写断点
 
 1. 审查范围：查看 `git status` 与 diff，只处理本次项目改动；扫描 `.env`、key、token、密码、个人数据与缓存。
-2. 运行验证：按改动风险执行 `dotnet build`、（无测试项目则跳过测试）、`dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o dist/Parry-0.1.0`。**失败必须如实报告。**
+2. 运行验证：按改动风险执行 `dotnet build`、（无测试项目则跳过测试）、`dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o dist/Parry-0.1.1`。**失败必须如实报告。**
 3. 提交与推送：只暂存相关文件；中文 commit；普通 `git push`；核对远端 commit。**不得 force push。**
 4. 写入断点：push 成功后更新 NOTES.md 断点五行，追加关键决策与 commit 短哈希。
 5. 等待同步：只能确认「本机 Vault 已写入」，**不得宣称跨设备完成**。提示使用者等待 Obsidian Sync。
@@ -59,7 +59,7 @@
 
 ## 项目边界
 
-Parry 是 Windows 上对标 macOS PopClip 的划词工具条：选中文字后在附近出现一条不抢焦点的胶囊条，点一下就完成复制、剪切、粘贴、Google 搜索、欧路词典、记事本或打开链接。
+Parry 是 Windows 上对标 macOS PopClip 的划词工具条：选中文字后在附近出现一条不抢焦点的胶囊条，点一下就完成复制、剪切、粘贴、Google 搜索、词典（已装欧路则用欧路，否则有道网页）、记事本或打开链接。
 
 明确不做：AI 助手、插件市场、翻译弹窗、Electron、系统级无死角覆盖。默认动作保持极少，设置放在托盘。
 
@@ -73,7 +73,7 @@ Parry 是 Windows 上对标 macOS PopClip 的划词工具条：选中文字后�
 
 - 类型检查：`dotnet build`
 - 测试：无测试项目，跳过
-- 构建：`dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=None -p:DebugSymbols=false -o dist/Parry-0.1.0`
+- 构建：`dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=None -p:DebugSymbols=false -o dist/Parry-0.1.1`
 
 ## 安全边界
 

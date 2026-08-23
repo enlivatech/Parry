@@ -145,7 +145,7 @@ public partial class App : System.Windows.Application
     {
         try
         {
-            Actions.Eudic(text);
+            Actions.Lookup(text);
         }
         catch (Exception ex)
         {

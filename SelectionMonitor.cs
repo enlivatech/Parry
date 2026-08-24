@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Automation;
+using System.Windows.Automation.Text;
 using System.Windows.Threading;
 
 namespace Parry;
@@ -12,6 +13,8 @@ public sealed class SelectionInfo
     public int CursorX { get; init; }
     public int CursorY { get; init; }
     public bool CanEdit { get; init; }
+    public AutomationElement? Element { get; init; }
+    public TextPatternRange? Range { get; init; }
 }
 
 internal sealed class SelectionMonitor : IDisposable
@@ -234,7 +237,9 @@ internal sealed class SelectionMonitor : IDisposable
                         Bounds = bounds,
                         CursorX = cursor.X,
                         CursorY = cursor.Y,
-                        CanEdit = IsEditable(current)
+                        CanEdit = IsEditable(current),
+                        Element = current,
+                        Range = ranges[0]
                     };
                 }
 

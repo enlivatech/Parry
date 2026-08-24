@@ -3,6 +3,13 @@ using System.Text.Json.Serialization;
 
 namespace Parry;
 
+internal enum DictionaryProvider
+{
+    Auto,
+    Eudic,
+    Youdao
+}
+
 internal enum ToolbarSize
 {
     Small,
@@ -40,6 +47,7 @@ internal sealed class AppSettings
     public bool Enabled { get; set; } = true;
     public bool StartWithWindows { get; set; }
     public ToolbarSize ToolbarSize { get; set; } = ToolbarSize.Medium;
+    public DictionaryProvider Dictionary { get; set; } = DictionaryProvider.Auto;
     public AppListMode AppListMode { get; set; } = AppListMode.Blacklist;
     public List<AppRule> Apps { get; set; } = [];
 

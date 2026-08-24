@@ -31,13 +31,14 @@ public partial class App : System.Windows.Application
         _settings = AppSettings.Load();
         _overlay = new OverlayWindow();
         _overlay.CopyRequested += OnCopy;
-        _overlay.CutRequested += () => SendChord('X');
-        _overlay.PasteRequested += () => SendChord('V');
+        _overlay.PasteRequested += () => NativeMethods.SendCtrlKey('V');
         _overlay.SearchRequested += OnSearch;
         _overlay.DictRequested += OnDict;
         _overlay.NotepadRequested += OnNotepad;
+        _overlay.SpeakRequested += OnSpeak;
         _overlay.LinkRequested += OnLink;
         _overlay.ApplySize(_settings.ToolbarSize);
+        _overlay.Dictionary = _settings.Dictionary;
         var overlayHwnd = new WindowInteropHelper(_overlay).EnsureHandle();
 
         _monitor = new SelectionMonitor(Dispatcher, overlayHwnd);
@@ -64,7 +65,7 @@ public partial class App : System.Windows.Application
         if (_monitor.StartError is not null)
             _tray.ShowBalloonTip(5000, "Parry", _monitor.StartError, WinForms.ToolTipIcon.Error);
         else
-            _tray.ShowBalloonTip(4000, "Parry", "划选文字后会出现复制、剪切、粘贴、搜索、词典和记事本。", WinForms.ToolTipIcon.Info);
+            _tray.ShowBalloonTip(4000, "Parry", "划选文字后会出现复制、剪切、粘贴、搜索、词典、朗读和记事本。", WinForms.ToolTipIcon.Info);
 
         OpenTestWindow();
     }
@@ -88,6 +89,8 @@ public partial class App : System.Windows.Application
     private void ApplySettings()
     {
         _overlay?.ApplySize(_settings.ToolbarSize);
+        if (_overlay is not null)
+            _overlay.Dictionary = _settings.Dictionary;
         if (!_settings.Enabled)
             _overlay?.Hide();
     }
@@ -109,18 +112,10 @@ public partial class App : System.Windows.Application
     {
         try
         {
-            System.Windows.Clipboard.SetText(text);
+            ClipboardText.SetText(text);
         }
         catch
         {
-            try
-            {
-                System.Windows.Clipboard.SetDataObject(text, true);
-            }
-            catch
-            {
-                // Clipboard can be locked by another app; ignore for the probe.
-            }
         }
     }
 
@@ -135,17 +130,11 @@ public partial class App : System.Windows.Application
         }
     }
 
-    private static async void SendChord(char key)
-    {
-        await Task.Delay(40);
-        NativeMethods.SendCtrlKey(key);
-    }
-
     private void OnDict(string text)
     {
         try
         {
-            Actions.Lookup(text);
+            Actions.Lookup(text, _settings.Dictionary);
         }
         catch (Exception ex)
         {
@@ -164,6 +153,18 @@ public partial class App : System.Windows.Application
         }
     }
 
+    private void OnSpeak(string text)
+    {
+        try
+        {
+            Speech.Speak(text);
+        }
+        catch (Exception ex)
+        {
+            _tray?.ShowBalloonTip(4000, "Parry", ex.Message, WinForms.ToolTipIcon.Warning);
+        }
+    }
+
     private static void OnLink(string url)
     {
         try
@@ -178,6 +179,7 @@ public partial class App : System.Windows.Application
     private void OnExit(object sender, ExitEventArgs e)
     {
         _monitor?.Dispose();
+        Speech.Dispose();
         if (_tray is not null)
         {
             _tray.Visible = false;

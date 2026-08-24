@@ -6,4 +6,7 @@
     <Nullable>enable</Nullable>
     <UseWindowsForms>true</UseWindowsForms>
   </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="ComposePromo.cs"/>
+  </ItemGroup>
 </Project>

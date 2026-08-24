@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using Microsoft.Win32;
@@ -19,6 +20,7 @@ public partial class SettingsWindow : Window
         _apps = new ObservableCollection<AppRule>(settings.Apps);
         InitializeComponent();
         WindowIcon.Apply(this);
+        VersionLabel.Text = $"划选文字时出现的小工具条  ·  {GetVersion()}";
         AppList.ItemsSource = _apps;
         LoadFromSettings();
         _loading = false;
@@ -31,6 +33,9 @@ public partial class SettingsWindow : Window
         SizeSmall.IsChecked = _settings.ToolbarSize == ToolbarSize.Small;
         SizeMedium.IsChecked = _settings.ToolbarSize == ToolbarSize.Medium;
         SizeLarge.IsChecked = _settings.ToolbarSize == ToolbarSize.Large;
+        DictAuto.IsChecked = _settings.Dictionary == DictionaryProvider.Auto;
+        DictEudic.IsChecked = _settings.Dictionary == DictionaryProvider.Eudic;
+        DictYoudao.IsChecked = _settings.Dictionary == DictionaryProvider.Youdao;
         ModeBlacklist.IsChecked = _settings.AppListMode == AppListMode.Blacklist;
         ModeWhitelist.IsChecked = _settings.AppListMode == AppListMode.Whitelist;
         UpdateHint();
@@ -45,6 +50,10 @@ public partial class SettingsWindow : Window
             SizeSmall.IsChecked == true ? ToolbarSize.Small :
             SizeLarge.IsChecked == true ? ToolbarSize.Large :
             ToolbarSize.Medium;
+        _settings.Dictionary =
+            DictEudic.IsChecked == true ? DictionaryProvider.Eudic :
+            DictYoudao.IsChecked == true ? DictionaryProvider.Youdao :
+            DictionaryProvider.Auto;
         _settings.AppListMode = ModeWhitelist.IsChecked == true ? AppListMode.Whitelist : AppListMode.Blacklist;
         _settings.Apps = _apps.ToList();
         _settings.Save();
@@ -62,6 +71,7 @@ public partial class SettingsWindow : Window
 
     private void OnGeneralChanged(object sender, RoutedEventArgs e) => Persist();
     private void OnSizeChanged(object sender, RoutedEventArgs e) => Persist();
+    private void OnDictChanged(object sender, RoutedEventArgs e) => Persist();
     private void OnModeChanged(object sender, RoutedEventArgs e) => Persist();
 
     private void OnAddRunning(object sender, RoutedEventArgs e)
@@ -144,4 +154,13 @@ public partial class SettingsWindow : Window
     }
 
     private void OnDone(object sender, RoutedEventArgs e) => Close();
+
+    private static string GetVersion()
+    {
+        var info = typeof(App).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
+                   ?? typeof(App).Assembly.GetName().Version?.ToString(3)
+                   ?? "?";
+        var plus = info.IndexOf('+');
+        return plus > 0 ? info[..plus] : info;
+    }
 }

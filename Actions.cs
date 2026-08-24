@@ -29,7 +29,7 @@ internal static class Actions
 
     public static void OpenUrl(string url)
     {
-        Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+        StartDetached(() => Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }));
     }
 
     public static void Google(string text)
@@ -40,16 +40,19 @@ internal static class Actions
 
     public static void Notepad(string text)
     {
-        var dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "Parry");
-        System.IO.Directory.CreateDirectory(dir);
-        var file = System.IO.Path.Combine(dir, $"note-{DateTime.Now:yyyyMMdd-HHmmss}.txt");
-        System.IO.File.WriteAllText(file, text, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
-        Process.Start(new ProcessStartInfo("notepad.exe", $"\"{file}\"") { UseShellExecute = true });
+        StartDetached(() =>
+        {
+            var dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "Parry");
+            System.IO.Directory.CreateDirectory(dir);
+            var file = System.IO.Path.Combine(dir, $"note-{DateTime.Now:yyyyMMdd-HHmmss}.txt");
+            System.IO.File.WriteAllText(file, text, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+            Process.Start(new ProcessStartInfo("notepad.exe", $"\"{file}\"") { UseShellExecute = true });
+        });
     }
 
     public static bool HasEudic() => FindEudic() is not null;
 
-    public static void Lookup(string text)
+    public static void Lookup(string text, DictionaryProvider provider)
     {
         var word = text.Trim();
         if (word.Length > 80)
@@ -57,29 +60,64 @@ internal static class Actions
         if (string.IsNullOrWhiteSpace(word))
             return;
 
-        var exe = FindEudic();
-        if (exe is not null)
+        var useEudic = provider switch
         {
-            try
+            DictionaryProvider.Eudic => true,
+            DictionaryProvider.Youdao => false,
+            _ => FindEudic() is not null
+        };
+
+        if (useEudic)
+        {
+            var exe = FindEudic();
+            if (exe is null)
+                throw new InvalidOperationException("没有找到欧路词典。可在设置里改成有道网页。");
+
+            StartDetached(() =>
             {
-                Process.Start(new ProcessStartInfo("eudic://dict/" + Uri.EscapeDataString(word))
+                try
+                {
+                    Process.Start(new ProcessStartInfo("eudic://dict/" + Uri.EscapeDataString(word))
+                    {
+                        UseShellExecute = true
+                    });
+                    return;
+                }
+                catch
+                {
+                }
+
+                Process.Start(new ProcessStartInfo(exe, "-w " + Quote(word))
                 {
                     UseShellExecute = true
                 });
-                return;
-            }
-            catch
-            {
-            }
-
-            Process.Start(new ProcessStartInfo(exe, "-w " + Quote(word))
-            {
-                UseShellExecute = true
             });
             return;
         }
 
         OpenUrl("https://dict.youdao.com/result?word=" + Uri.EscapeDataString(word) + "&lang=en");
+    }
+
+    public static string DictionaryTooltip(DictionaryProvider provider) =>
+        provider switch
+        {
+            DictionaryProvider.Eudic => "欧路词典",
+            DictionaryProvider.Youdao => "有道词典",
+            _ => HasEudic() ? "欧路词典" : "有道词典"
+        };
+
+    private static void StartDetached(Action start)
+    {
+        ThreadPool.QueueUserWorkItem(_ =>
+        {
+            try
+            {
+                start();
+            }
+            catch
+            {
+            }
+        });
     }
 
     private static string Quote(string value) =>

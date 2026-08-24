@@ -3,9 +3,9 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Parry 设置"
         Width="460"
-        Height="580"
+        Height="640"
         MinWidth="420"
-        MinHeight="480"
+        MinHeight="520"
         WindowStartupLocation="CenterScreen"
         Icon="pack://application:,,,/Assets/parry.ico"
         Background="#F6F6F6"
@@ -36,7 +36,7 @@
 
     <DockPanel Margin="22,16,22,16">
         <TextBlock DockPanel.Dock="Top" Text="Parry" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,4"/>
-        <TextBlock DockPanel.Dock="Top" Text="划选文字时出现的小工具条" Foreground="#888" Margin="0,0,0,4"/>
+        <TextBlock x:Name="VersionLabel" DockPanel.Dock="Top" Foreground="#888" Margin="0,0,0,4"/>
 
         <Button DockPanel.Dock="Bottom" Content="完成" Width="88" Height="32" HorizontalAlignment="Right"
                 Margin="0,16,0,0" IsDefault="True" Click="OnDone"/>
@@ -53,6 +53,14 @@
                     <RadioButton x:Name="SizeMedium" GroupName="Size" Content="中" Checked="OnSizeChanged"/>
                     <RadioButton x:Name="SizeLarge" GroupName="Size" Content="大" Checked="OnSizeChanged"/>
                 </StackPanel>
+
+                <TextBlock Style="{StaticResource Section}" Text="词典"/>
+                <RadioButton x:Name="DictAuto" GroupName="Dict" Content="自动：有欧路用欧路，否则有道网页"
+                             Checked="OnDictChanged"/>
+                <RadioButton x:Name="DictEudic" GroupName="Dict" Content="欧路词典"
+                             Checked="OnDictChanged"/>
+                <RadioButton x:Name="DictYoudao" GroupName="Dict" Content="有道网页"
+                             Checked="OnDictChanged"/>
 
                 <TextBlock Style="{StaticResource Section}" Text="程序"/>
                 <RadioButton x:Name="ModeBlacklist" GroupName="Apps" Content="在所有程序中显示，下列除外"

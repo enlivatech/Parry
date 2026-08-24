@@ -1,5 +1,8 @@
 using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Automation.Text;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using Microsoft.Win32;
@@ -12,6 +15,8 @@ namespace Parry;
 public partial class OverlayWindow : Window
 {
     private string _text = "";
+    private AutomationElement? _element;
+    private TextPatternRange? _range;
     private HwndSource? _source;
 
     public static readonly DependencyProperty HoverBrushProperty =
@@ -35,18 +40,20 @@ public partial class OverlayWindow : Window
     }
 
     public event Action<string>? CopyRequested;
-    public event Action? CutRequested;
     public event Action? PasteRequested;
     public event Action<string>? SearchRequested;
     public event Action<string>? DictRequested;
     public event Action<string>? NotepadRequested;
+    public event Action<string>? SpeakRequested;
     public event Action<string>? LinkRequested;
 
+    internal DictionaryProvider Dictionary { get; set; } = DictionaryProvider.Auto;
+
     private System.Windows.Controls.Button[] ActionButtons =>
-        [CopyButton, CutButton, PasteButton, SearchButton, DictButton, NoteButton, LinkButton];
+        [LinkButton, CopyButton, CutButton, PasteButton, NoteButton, SearchButton, SpeakButton, DictButton];
 
     private System.Windows.Controls.TextBlock[] Glyphs =>
-        [CopyGlyph, CutGlyph, PasteGlyph, SearchGlyph, DictGlyph, NoteGlyph, LinkGlyph];
+        [LinkGlyph, CopyGlyph, CutGlyph, PasteGlyph, NoteGlyph, SearchGlyph, SpeakGlyph, DictGlyph];
 
     public OverlayWindow()
     {
@@ -103,6 +110,8 @@ public partial class OverlayWindow : Window
     public void ShowFor(SelectionInfo selection)
     {
         _text = selection.Text;
+        _element = selection.Element;
+        _range = selection.Range;
         CopyGlyph.Text = "\uE8C8";
         ApplyTheme();
 
@@ -111,7 +120,11 @@ public partial class OverlayWindow : Window
         CutButton.Visibility = selection.CanEdit ? Visibility.Visible : Visibility.Collapsed;
         PasteButton.Visibility = canPaste ? Visibility.Visible : Visibility.Collapsed;
         LinkButton.Visibility = hasLink ? Visibility.Visible : Visibility.Collapsed;
-        DictButton.ToolTip = Actions.HasEudic() ? "欧路词典" : "有道词典";
+        DictButton.ToolTip = Actions.DictionaryTooltip(Dictionary);
+
+        Width = double.NaN;
+        Height = double.NaN;
+        SizeToContent = SizeToContent.WidthAndHeight;
 
         if (!IsVisible)
             Show();
@@ -119,13 +132,15 @@ public partial class OverlayWindow : Window
         var hwnd = new WindowInteropHelper(this).EnsureHandle();
         NativeMethods.ApplyNoActivate(hwnd);
 
-        Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-        Arrange(new Rect(DesiredSize));
+        InvalidateMeasure();
+        UpdateLayout();
 
         var dpi = NativeMethods.GetDpiForWindow(hwnd);
         var scale = dpi <= 0 ? 1.0 : dpi / 96.0;
-        var width = (int)Math.Ceiling(DesiredSize.Width * scale);
-        var height = (int)Math.Ceiling(DesiredSize.Height * scale);
+        var layoutWidth = ActualWidth > 1 ? ActualWidth : DesiredSize.Width;
+        var layoutHeight = ActualHeight > 1 ? ActualHeight : DesiredSize.Height;
+        var width = (int)Math.Ceiling(layoutWidth * scale);
+        var height = (int)Math.Ceiling(layoutHeight * scale);
 
         int anchorX;
         int anchorY;
@@ -175,28 +190,34 @@ public partial class OverlayWindow : Window
         if (IsVisible)
             base.Hide();
         _text = "";
+        _element = null;
+        _range = null;
+        CopyGlyph.Text = "\uE8C8";
     }
 
-    private async void OnCopy(object sender, RoutedEventArgs e)
+    private void OnPreviewGotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        e.Handled = true;
+    }
+
+    private void OnCopy(object sender, RoutedEventArgs e)
     {
         if (string.IsNullOrEmpty(_text)) return;
         CopyRequested?.Invoke(_text);
         CopyGlyph.Text = "\uE73E";
-        await Task.Delay(160);
-        Hide();
-        CopyGlyph.Text = "\uE8C8";
     }
 
     private void OnCut(object sender, RoutedEventArgs e)
     {
+        if (string.IsNullOrEmpty(_text)) return;
+        SelectionEdit.Cut(_text, _element, _range);
         Hide();
-        CutRequested?.Invoke();
     }
 
     private void OnPaste(object sender, RoutedEventArgs e)
     {
-        Hide();
         PasteRequested?.Invoke();
+        Hide();
     }
 
     private void OnSearch(object sender, RoutedEventArgs e)
@@ -213,6 +234,14 @@ public partial class OverlayWindow : Window
         var text = _text;
         Hide();
         DictRequested?.Invoke(text);
+    }
+
+    private void OnSpeak(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrEmpty(_text)) return;
+        var text = _text;
+        Hide();
+        SpeakRequested?.Invoke(text);
     }
 
     private void OnNotepad(object sender, RoutedEventArgs e)
@@ -261,7 +290,7 @@ public partial class OverlayWindow : Window
     {
         try
         {
-            return System.Windows.Clipboard.ContainsText();
+            return ClipboardText.HasText();
         }
         catch
         {

@@ -11,7 +11,8 @@
         SizeToContent="WidthAndHeight"
         Focusable="False"
         UseLayoutRounding="True"
-        SnapsToDevicePixels="True">
+        SnapsToDevicePixels="True"
+        PreviewGotKeyboardFocus="OnPreviewGotKeyboardFocus">
     <Window.Resources>
         <Style x:Key="IconGlyph" TargetType="TextBlock">
             <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets"/>
@@ -66,6 +67,9 @@
                 <DropShadowEffect BlurRadius="12" ShadowDepth="1" Direction="270" Opacity="0.22"/>
             </Border.Effect>
             <StackPanel x:Name="ActionRow" Orientation="Horizontal">
+                <Button x:Name="LinkButton" Style="{StaticResource IconButton}" Click="OnLink" ToolTip="打开链接" Visibility="Collapsed">
+                    <TextBlock x:Name="LinkGlyph" Style="{StaticResource IconGlyph}" Text="&#xE71B;"/>
+                </Button>
                 <Button x:Name="CopyButton" Style="{StaticResource IconButton}" Click="OnCopy" ToolTip="复制">
                     <TextBlock x:Name="CopyGlyph" Style="{StaticResource IconGlyph}" Text="&#xE8C8;"/>
                 </Button>
@@ -75,17 +79,17 @@
                 <Button x:Name="PasteButton" Style="{StaticResource IconButton}" Click="OnPaste" ToolTip="粘贴">
                     <TextBlock x:Name="PasteGlyph" Style="{StaticResource IconGlyph}" Text="&#xE77F;"/>
                 </Button>
+                <Button x:Name="NoteButton" Style="{StaticResource IconButton}" Click="OnNotepad" ToolTip="在记事本中打开">
+                    <TextBlock x:Name="NoteGlyph" Style="{StaticResource IconGlyph}" Text="&#xE70B;"/>
+                </Button>
                 <Button x:Name="SearchButton" Style="{StaticResource IconButton}" Click="OnSearch" ToolTip="Google 搜索">
                     <TextBlock x:Name="SearchGlyph" Style="{StaticResource IconGlyph}" Text="&#xE721;"/>
                 </Button>
+                <Button x:Name="SpeakButton" Style="{StaticResource IconButton}" Click="OnSpeak" ToolTip="朗读">
+                    <TextBlock x:Name="SpeakGlyph" Style="{StaticResource IconGlyph}" Text="&#xE767;"/>
+                </Button>
                 <Button x:Name="DictButton" Style="{StaticResource IconButton}" Click="OnDict" ToolTip="词典">
                     <TextBlock x:Name="DictGlyph" Style="{StaticResource IconGlyph}" Text="&#xE82D;"/>
-                </Button>
-                <Button x:Name="NoteButton" Style="{StaticResource IconButton}" Click="OnNotepad" ToolTip="记事本">
-                    <TextBlock x:Name="NoteGlyph" Style="{StaticResource IconGlyph}" Text="&#xE70B;"/>
-                </Button>
-                <Button x:Name="LinkButton" Style="{StaticResource IconButton}" Click="OnLink" ToolTip="打开链接" Visibility="Collapsed">
-                    <TextBlock x:Name="LinkGlyph" Style="{StaticResource IconGlyph}" Text="&#xE71B;"/>
                 </Button>
             </StackPanel>
         </Border>

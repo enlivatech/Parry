@@ -17,6 +17,7 @@ public partial class TestWindow : Window
             "记事本：把选区写成临时文件并用记事本打开。\n" +
             "搜索：Google。\n" +
             "词典：设置里可选欧路或有道网页。\n" +
+            "NextAI Translator：本机 App 开着时会弹出它的翻译窗。\n" +
             "朗读：用系统语音读出选区。\n" +
             "这是一句用来测试中文朗读的话。\n" +
             "This sentence is for testing English speech.\n" +

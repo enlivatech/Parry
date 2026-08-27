@@ -7,7 +7,7 @@ Windows 上的 PopClip 风格划词工具条：选中文字后弹出不抢焦点
 Windows 10/11 64 位，解压即用，无需安装 .NET：
 
 - [最新版](https://github.com/enlivatech/Parry/releases/latest)
-- [Parry 0.1.2](https://github.com/enlivatech/Parry/releases/download/v0.1.2/Parry-0.1.2-win-x64.zip)
+- [Parry 0.1.3](https://github.com/enlivatech/Parry/releases/download/v0.1.3/Parry-0.1.3-win-x64.zip)
 
 解压后运行 `Parry.exe`。托盘图标可打开设置、测试窗口，也可勾选开机启动。
 
@@ -20,5 +20,5 @@ dotnet run
 发布自包含单文件：
 
 ```powershell
-dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=None -p:DebugSymbols=false -o dist\Parry-0.1.2
+dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=None -p:DebugSymbols=false -o dist\Parry-0.1.3
 ```

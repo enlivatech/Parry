@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Net.Http;
 using System.Text;
 using Microsoft.Win32;
 
@@ -6,6 +7,10 @@ namespace Parry;
 
 internal static class Actions
 {
+    private static readonly HttpClient NextAiHttp = new()
+    {
+        Timeout = TimeSpan.FromSeconds(2)
+    };
     public static bool TryGetUrl(string text, out string url)
     {
         url = "";
@@ -105,6 +110,19 @@ internal static class Actions
             DictionaryProvider.Youdao => "有道词典",
             _ => HasEudic() ? "欧路词典" : "有道词典"
         };
+
+    public static async Task OpenNextAiTranslator(string text)
+    {
+        var clip = (text ?? "").Trim();
+        if (clip.Length == 0)
+            return;
+        if (clip.Length > 8000)
+            clip = clip[..8000];
+
+        using var content = new ByteArrayContent(Encoding.UTF8.GetBytes(clip));
+        using var response = await NextAiHttp.PostAsync("http://127.0.0.1:62007/", content);
+        response.EnsureSuccessStatusCode();
+    }
 
     private static void StartDetached(Action start)
     {

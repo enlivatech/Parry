@@ -43,6 +43,7 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="Bd"
+                                ClipToBounds="True"
                                 CornerRadius="{Binding ButtonCornerRadius, RelativeSource={RelativeSource AncestorType=Window}}"
                                 Background="Transparent">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
@@ -82,14 +83,19 @@
                 <Button x:Name="NoteButton" Style="{StaticResource IconButton}" Click="OnNotepad" ToolTip="在记事本中打开">
                     <TextBlock x:Name="NoteGlyph" Style="{StaticResource IconGlyph}" Text="&#xE70B;"/>
                 </Button>
-                <Button x:Name="SearchButton" Style="{StaticResource IconButton}" Click="OnSearch" ToolTip="Google 搜索">
-                    <TextBlock x:Name="SearchGlyph" Style="{StaticResource IconGlyph}" Text="&#xE721;"/>
-                </Button>
                 <Button x:Name="SpeakButton" Style="{StaticResource IconButton}" Click="OnSpeak" ToolTip="朗读">
                     <TextBlock x:Name="SpeakGlyph" Style="{StaticResource IconGlyph}" Text="&#xE767;"/>
                 </Button>
                 <Button x:Name="DictButton" Style="{StaticResource IconButton}" Click="OnDict" ToolTip="词典">
                     <TextBlock x:Name="DictGlyph" Style="{StaticResource IconGlyph}" Text="&#xE82D;"/>
+                </Button>
+                <Button x:Name="NextAiButton" Style="{StaticResource IconButton}" Click="OnNextAi" ToolTip="NextAI Translator">
+                    <Viewbox x:Name="NextAiBox" Width="16" Height="16" Stretch="Uniform">
+                        <TextBlock x:Name="NextAiGlyph" Style="{StaticResource IconGlyph}" Text="&#xE8C1;"/>
+                    </Viewbox>
+                </Button>
+                <Button x:Name="SearchButton" Style="{StaticResource IconButton}" Click="OnSearch" ToolTip="Google 搜索">
+                    <TextBlock x:Name="SearchGlyph" Style="{StaticResource IconGlyph}" Text="&#xE721;"/>
                 </Button>
             </StackPanel>
         </Border>

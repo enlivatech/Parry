@@ -45,7 +45,7 @@
             <StackPanel>
                 <TextBlock Style="{StaticResource Section}" Text="通用"/>
                 <CheckBox x:Name="EnabledBox" Content="启用划选工具条" Checked="OnGeneralChanged" Unchecked="OnGeneralChanged"/>
-                <CheckBox x:Name="StartupBox" Content="登录 Windows 时启动" Checked="OnGeneralChanged" Unchecked="OnGeneralChanged"/>
+                <CheckBox x:Name="StartupBox" Content="开机自动启动" Checked="OnGeneralChanged" Unchecked="OnGeneralChanged"/>
 
                 <TextBlock Style="{StaticResource Section}" Text="工具条大小"/>
                 <StackPanel Orientation="Horizontal">

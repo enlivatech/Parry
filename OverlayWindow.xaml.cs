@@ -45,15 +45,16 @@ public partial class OverlayWindow : Window
     public event Action<string>? DictRequested;
     public event Action<string>? NotepadRequested;
     public event Action<string>? SpeakRequested;
+    public event Action<string>? NextAiRequested;
     public event Action<string>? LinkRequested;
 
     internal DictionaryProvider Dictionary { get; set; } = DictionaryProvider.Auto;
 
     private System.Windows.Controls.Button[] ActionButtons =>
-        [LinkButton, CopyButton, CutButton, PasteButton, NoteButton, SearchButton, SpeakButton, DictButton];
+        [LinkButton, CopyButton, CutButton, PasteButton, NoteButton, SpeakButton, DictButton, NextAiButton, SearchButton];
 
     private System.Windows.Controls.TextBlock[] Glyphs =>
-        [LinkGlyph, CopyGlyph, CutGlyph, PasteGlyph, NoteGlyph, SearchGlyph, SpeakGlyph, DictGlyph];
+        [LinkGlyph, CopyGlyph, CutGlyph, PasteGlyph, NoteGlyph, SpeakGlyph, DictGlyph, NextAiGlyph, SearchGlyph];
 
     public OverlayWindow()
     {
@@ -100,6 +101,7 @@ public partial class OverlayWindow : Window
             glyph.FontSize = spec.Icon;
             glyph.LineHeight = spec.Icon;
         }
+        NextAiBox.Width = NextAiBox.Height = spec.Icon;
         Pill.Padding = new Thickness(spec.PadX, spec.PadY, spec.PadX, spec.PadY);
         Pill.CornerRadius = new CornerRadius(spec.PillRadius);
         ButtonCornerRadius = new CornerRadius(spec.ButtonRadius);
@@ -234,6 +236,14 @@ public partial class OverlayWindow : Window
         var text = _text;
         Hide();
         DictRequested?.Invoke(text);
+    }
+
+    private void OnNextAi(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrEmpty(_text)) return;
+        var text = _text;
+        Hide();
+        NextAiRequested?.Invoke(text);
     }
 
     private void OnSpeak(object sender, RoutedEventArgs e)

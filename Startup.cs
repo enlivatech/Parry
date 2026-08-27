@@ -28,7 +28,9 @@ internal static class Startup
             if (enabled)
             {
                 var exe = Environment.ProcessPath;
-                if (string.IsNullOrWhiteSpace(exe)) return;
+                if (string.IsNullOrWhiteSpace(exe) || !System.IO.File.Exists(exe))
+                    exe = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Parry", "Parry.exe");
+                if (string.IsNullOrWhiteSpace(exe) || !System.IO.File.Exists(exe)) return;
                 key.SetValue(ValueName, $"\"{exe}\"");
             }
             else

@@ -29,6 +29,8 @@ public partial class App : System.Windows.Application
         }
 
         _settings = AppSettings.Load();
+        if (_settings.StartWithWindows)
+            global::Parry.Startup.SetEnabled(true);
         _overlay = new OverlayWindow();
         _overlay.CopyRequested += OnCopy;
         _overlay.PasteRequested += () => NativeMethods.SendCtrlKey('V');
@@ -36,6 +38,7 @@ public partial class App : System.Windows.Application
         _overlay.DictRequested += OnDict;
         _overlay.NotepadRequested += OnNotepad;
         _overlay.SpeakRequested += OnSpeak;
+        _overlay.NextAiRequested += OnNextAi;
         _overlay.LinkRequested += OnLink;
         _overlay.ApplySize(_settings.ToolbarSize);
         _overlay.Dictionary = _settings.Dictionary;
@@ -66,8 +69,6 @@ public partial class App : System.Windows.Application
             _tray.ShowBalloonTip(5000, "Parry", _monitor.StartError, WinForms.ToolTipIcon.Error);
         else
             _tray.ShowBalloonTip(4000, "Parry", "划选文字后会出现复制、剪切、粘贴、搜索、词典、朗读和记事本。", WinForms.ToolTipIcon.Info);
-
-        OpenTestWindow();
     }
 
     private SettingsWindow? _settingsWindow;
@@ -162,6 +163,18 @@ public partial class App : System.Windows.Application
         catch (Exception ex)
         {
             _tray?.ShowBalloonTip(4000, "Parry", ex.Message, WinForms.ToolTipIcon.Warning);
+        }
+    }
+
+    private async void OnNextAi(string text)
+    {
+        try
+        {
+            await Actions.OpenNextAiTranslator(text);
+        }
+        catch
+        {
+            _tray?.ShowBalloonTip(4000, "Parry", "请先打开 NextAI Translator。", WinForms.ToolTipIcon.Warning);
         }
     }
 

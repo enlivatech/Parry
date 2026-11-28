@@ -4,13 +4,11 @@ using Microsoft.Win32;
 namespace Parry;
 
 /// <summary>
-/// 托盘用的单色图标：照应用图标的三条竖纹，把圆角方块切成三栏，左右两栏实心、中间一栏半透明
-/// （原图中间是深灰）。颜色跟随任务栏：浅色任务栏画黑色、深色任务栏画白色，和系统托盘里其他单色图标一致。
-/// 每个尺寸按整像素排版（栏宽、间隙都落在像素格上），16/20/24/32 都不会糊。
+/// 托盘用的单色图标：照应用图标的三条竖纹画成细线圆角方框分三栏，中间一栏实心。
+/// 颜色跟随任务栏：浅色任务栏画黑色、深色任务栏画白色，和系统托盘里其他单色图标一致。
 /// </summary>
 internal static class TrayIconRenderer
 {
-    private const double MiddleAlpha = 0.42;
     private const int Supersample = 4;
 
     public static bool IsTaskbarLight()
@@ -49,17 +47,17 @@ internal static class TrayIconRenderer
         return icon;
     }
 
+    // 画法照 Tokenbar 的托盘图标（AZ 2026-11-27 指定为范本）：36 网格、线宽 2 的半透明细外框，框内淡底，
+    // 要强调的部分实心。
+    private const double Canvas = 36, Stroke = 2, TrackFill = 0.28, TrackStroke = 0.55;
+
     /// 每个像素的不透明度（0–1），行优先。预览工具也用它。
     public static float[] Render(int size)
     {
-        // 栏间隙：16px 为 1，32px 为 2。栏宽取整，让三栏加两道间隙约占画布 7/8。
-        int gap = Math.Max(1, (int)Math.Round(size / 16.0));
-        int column = Math.Max(2, (int)Math.Round((size * 0.875 - 2 * gap) / 3));
-        int width = 3 * column + 2 * gap;
-        int x0 = (size - width) / 2;
-        int y0 = (size - width) / 2;
-        double radius = Math.Max(1.5, width * 0.22);
-
+        // 圆角方框分三栏（应用图标的三条竖纹）：外框和两道分隔线是细线，中间一栏实心（原图中间是深色），两侧淡底。
+        const double box = 3, side = 30, radius = 7;
+        double col = side / 3;
+        double scale = size / Canvas;
         var alpha = new float[size * size];
         int n = Supersample;
         for (int py = 0; py < size; py++)
@@ -69,15 +67,16 @@ internal static class TrayIconRenderer
             for (int sy = 0; sy < n; sy++)
             for (int sx = 0; sx < n; sx++)
             {
-                double x = px + (sx + 0.5) / n;
-                double y = py + (sy + 0.5) / n;
-                if (!InRoundRect(x, y, x0, y0, width, width, radius)) continue;
-                double local = x - x0;
-                if (local < column) acc += 1;
-                else if (local < column + gap) { }
-                else if (local < 2 * column + gap) acc += MiddleAlpha;
-                else if (local < 2 * column + 2 * gap) { }
-                else acc += 1;
+                double x = (px + (sx + 0.5) / n) / scale;
+                double y = (py + (sy + 0.5) / n) / scale;
+                if (!InRoundRect(x, y, box, box, side, side, radius)) continue;
+                double transparent = 1 - TrackFill;
+                bool inner = InRoundRect(x, y, box + Stroke, box + Stroke, side - 2 * Stroke, side - 2 * Stroke, radius - Stroke);
+                double local = x - box;
+                bool divider = Math.Abs(local - col) <= Stroke / 2 || Math.Abs(local - 2 * col) <= Stroke / 2;
+                if (!inner || divider) transparent *= 1 - TrackStroke;
+                if (inner && local > col + Stroke / 2 && local < 2 * col - Stroke / 2) transparent = 0;
+                acc += 1 - transparent;
             }
             alpha[py * size + px] = (float)(acc / (n * n));
         }
@@ -86,6 +85,7 @@ internal static class TrayIconRenderer
 
     private static bool InRoundRect(double x, double y, double rx, double ry, double w, double h, double r)
     {
+        if (w <= 0 || h <= 0) return false;
         if (x < rx || x > rx + w || y < ry || y > ry + h) return false;
         double cx = Math.Clamp(x, rx + r, rx + w - r);
         double cy = Math.Clamp(y, ry + r, ry + h - r);

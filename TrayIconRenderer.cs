@@ -49,11 +49,11 @@ internal static class TrayIconRenderer
 
     /// 每个像素的不透明度（0–1），行优先。预览工具也用它。
     /// 线框画法（AZ 2026-11-27）：不透明的纯色细线、没有灰底，按像素排版让每条线都落在像素格上：
-    /// 线宽 16/20px 为 1px、24/32px 为 2px；圆角方框分三栏，中间一栏实心（应用图标中间那条深色竖纹）。
+    /// 线宽 1px；圆角方框分三栏，中间一栏实心（应用图标中间那条深色竖纹）。
     public static float[] Render(int size)
     {
-        int s = Math.Max(1, (int)Math.Round(size / 16.0, MidpointRounding.AwayFromZero));
-        int column = (size - 2 * (size / 16) - 4 * s) / 3;            // 三栏等宽
+        int s = Math.Max(1, size / 40);  // 细线：48px 以下都是 1px（AZ 2026-11-27 要更细）
+        int column = (size - 4 * s) / 3;                                // 三栏等宽，方框撑满格子（AZ：之前小一号）
         int side = 3 * column + 4 * s;                                  // 两条外框 + 两条分隔线
         int x0 = (size - side) / 2, y0 = x0;
         double radius = Math.Max(2, side * 0.22);

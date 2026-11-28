@@ -10,7 +10,7 @@
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <RootNamespace>Parry</RootNamespace>
     <AssemblyName>Parry</AssemblyName>
-    <Version>0.1.5</Version>
+    <Version>0.1.6</Version>
     <Product>Parry</Product>
     <Description>Minimal Windows PopClip-style selection bar</Description>
     <ApplicationIcon>Assets\parry.ico</ApplicationIcon>

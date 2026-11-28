@@ -47,38 +47,36 @@ internal static class TrayIconRenderer
         return icon;
     }
 
-    // 画法照 Tokenbar 的托盘图标（AZ 2026-11-27 指定为范本）：36 网格、线宽 2 的半透明细外框，框内淡底，
-    // 要强调的部分实心。
-    private const double Canvas = 36, Stroke = 2, TrackFill = 0.28, TrackStroke = 0.55;
-
     /// 每个像素的不透明度（0–1），行优先。预览工具也用它。
+    /// 线框画法（AZ 2026-11-27）：不透明的纯色细线、没有灰底，按像素排版让每条线都落在像素格上：
+    /// 线宽 16/20px 为 1px、24/32px 为 2px；圆角方框分三栏，中间一栏实心（应用图标中间那条深色竖纹）。
     public static float[] Render(int size)
     {
-        // 圆角方框分三栏（应用图标的三条竖纹）：外框和两道分隔线是细线，中间一栏实心（原图中间是深色），两侧淡底。
-        const double box = 3, side = 30, radius = 7;
-        double col = side / 3;
-        double scale = size / Canvas;
+        int s = Math.Max(1, (int)Math.Round(size / 16.0, MidpointRounding.AwayFromZero));
+        int column = (size - 2 * (size / 16) - 4 * s) / 3;            // 三栏等宽
+        int side = 3 * column + 4 * s;                                  // 两条外框 + 两条分隔线
+        int x0 = (size - side) / 2, y0 = x0;
+        double radius = Math.Max(2, side * 0.22);
+        int d1 = x0 + s + column, d2 = d1 + s + column;                 // 两条分隔线的左边缘
+
         var alpha = new float[size * size];
         int n = Supersample;
         for (int py = 0; py < size; py++)
         for (int px = 0; px < size; px++)
         {
-            double acc = 0;
+            int hits = 0;
             for (int sy = 0; sy < n; sy++)
             for (int sx = 0; sx < n; sx++)
             {
-                double x = (px + (sx + 0.5) / n) / scale;
-                double y = (py + (sy + 0.5) / n) / scale;
-                if (!InRoundRect(x, y, box, box, side, side, radius)) continue;
-                double transparent = 1 - TrackFill;
-                bool inner = InRoundRect(x, y, box + Stroke, box + Stroke, side - 2 * Stroke, side - 2 * Stroke, radius - Stroke);
-                double local = x - box;
-                bool divider = Math.Abs(local - col) <= Stroke / 2 || Math.Abs(local - 2 * col) <= Stroke / 2;
-                if (!inner || divider) transparent *= 1 - TrackStroke;
-                if (inner && local > col + Stroke / 2 && local < 2 * col - Stroke / 2) transparent = 0;
-                acc += 1 - transparent;
+                double x = px + (sx + 0.5) / n;
+                double y = py + (sy + 0.5) / n;
+                if (!InRoundRect(x, y, x0, y0, side, side, radius)) continue;
+                bool inner = InRoundRect(x, y, x0 + s, y0 + s, side - 2 * s, side - 2 * s, radius - s);
+                bool line = !inner || (x >= d1 && x < d1 + s) || (x >= d2 && x < d2 + s);
+                bool middle = x >= d1 + s && x < d2;
+                if (line || middle) hits++;
             }
-            alpha[py * size + px] = (float)(acc / (n * n));
+            alpha[py * size + px] = hits / (float)(n * n);
         }
         return alpha;
     }

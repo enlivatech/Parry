@@ -50,13 +50,16 @@ public partial class App : System.Windows.Application
         _monitor.DismissRequested += () => _overlay?.Hide();
         _monitor.Start();
 
-        _trayIcon = LoadAppIcon();
+        _trayIcon = LoadTrayIcon();
         _tray = new WinForms.NotifyIcon
         {
             Icon = _trayIcon,
             Visible = true,
             Text = "Parry"
         };
+        // 任务栏切换深浅色、改缩放时重画单色托盘图标。
+        Microsoft.Win32.SystemEvents.UserPreferenceChanged += OnSystemLookChanged;
+        Microsoft.Win32.SystemEvents.DisplaySettingsChanged += OnSystemLookChanged;
         var menu = new WinForms.ContextMenuStrip();
         menu.Items.Add("设置…", null, (_, _) => OpenSettings());
         menu.Items.Add("打开测试窗口", null, (_, _) => OpenTestWindow());
@@ -193,6 +196,8 @@ public partial class App : System.Windows.Application
     {
         _monitor?.Dispose();
         Speech.Dispose();
+        Microsoft.Win32.SystemEvents.UserPreferenceChanged -= OnSystemLookChanged;
+        Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= OnSystemLookChanged;
         if (_tray is not null)
         {
             _tray.Visible = false;
@@ -210,6 +215,34 @@ public partial class App : System.Windows.Application
         }
 
         _mutex?.Dispose();
+    }
+
+    /// 托盘用单色图标（黑白跟随任务栏），画不出来时退回彩色应用图标。
+    private System.Drawing.Icon LoadTrayIcon()
+    {
+        try
+        {
+            var icon = TrayIconRenderer.CreateIcon(TrayIconRenderer.TraySize(), TrayIconRenderer.IsTaskbarLight());
+            _ownsTrayIcon = true;
+            return icon;
+        }
+        catch
+        {
+            return LoadAppIcon();
+        }
+    }
+
+    private void OnSystemLookChanged(object? sender, EventArgs e)
+    {
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (_tray is null) return;
+            var old = _trayIcon;
+            var oldOwned = _ownsTrayIcon;
+            _trayIcon = LoadTrayIcon();
+            _tray.Icon = _trayIcon;
+            if (oldOwned) old?.Dispose();
+        });
     }
 
     private System.Drawing.Icon LoadAppIcon()

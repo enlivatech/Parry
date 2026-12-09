@@ -68,10 +68,9 @@ public partial class App : System.Windows.Application
         _tray.ContextMenuStrip = menu;
         _tray.DoubleClick += (_, _) => OpenSettings();
 
+        // 启动时不再弹「划选文字后会出现…」的说明通知（AZ 2026-12-08）；只有启动出错时才提示。
         if (_monitor.StartError is not null)
             _tray.ShowBalloonTip(5000, "Parry", _monitor.StartError, WinForms.ToolTipIcon.Error);
-        else
-            _tray.ShowBalloonTip(4000, "Parry", "划选文字后会出现复制、剪切、粘贴、搜索、词典、朗读和记事本。", WinForms.ToolTipIcon.Info);
     }
 
     private SettingsWindow? _settingsWindow;
